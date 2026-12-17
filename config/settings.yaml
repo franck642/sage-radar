@@ -1,0 +1,34 @@
+# Réglages généraux du radar
+schedule:
+  timezone: Africa/Abidjan
+  interval_hours: 48        # fréquence d'un cycle complet
+  send_time: "08:00"        # heure d'envoi du rapport (fuseau ci-dessus)
+  max_retries: 3            # relances en cas d'échec d'un cycle
+  retry_delay_minutes: 30
+
+database:
+  path: data/radar.db
+
+notifications:
+  min_score_notify: 60      # score minimal pour figurer dans le rapport
+  always_send_report: true  # rapport même sans nouveauté
+  channels:
+    email: true
+    telegram: true
+    in_app: true
+
+# Ordre de priorité absolu (le 1er apparaît toujours en premier)
+category_priority: [freelance, cdi, cdd, other]
+
+scoring:
+  bands:
+    very_strong: 90
+    strong: 75
+    medium: 60
+  # Pré-filtre gratuit avant l'IA : en dessous, l'annonce n'est pas envoyée à l'IA
+  prefilter_min: 25
+
+verification:
+  timeout_seconds: 10
+  user_agent: "SageOpportunityRadar/0.1 (veille personnelle)"
+  respect_robots_txt: true

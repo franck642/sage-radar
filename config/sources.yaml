@@ -1,0 +1,44 @@
+# Sources de collecte. enabled: false tant que les clés ne sont pas configurées.
+# kind : api | rss | imap | websearch | html
+# zone : 1 Côte d'Ivoire | 2 Afrique de l'Ouest | 3 Afrique francophone | 4 International
+sources:
+  - name: gmail_alerts
+    kind: imap
+    zone: 4
+    priority: 1
+    enabled: false
+    config: {mailbox: INBOX, senders: ["linkedin.com", "indeed.com", "malt.fr", "free-work.com"]}
+    note: "Alertes e-mail LinkedIn/Indeed/Malt/Free-Work lues dans un Gmail dédié."
+
+  - name: france_travail
+    kind: api
+    zone: 4
+    priority: 2
+    enabled: false
+    config: {api: offres_emploi}
+    note: "Nécessite FT_CLIENT_ID et FT_CLIENT_SECRET."
+
+  - name: adzuna
+    kind: api
+    zone: 4
+    priority: 2
+    enabled: false
+    config: {countries: [fr, be, ch, ca]}
+    note: "Nécessite ADZUNA_APP_ID et ADZUNA_APP_KEY."
+
+  - name: google_cse
+    kind: websearch
+    zone: 4
+    priority: 3
+    enabled: false
+    config: {max_results_per_query: 10}
+    note: "Optionnel. Nécessite GOOGLE_CSE_KEY et GOOGLE_CSE_CX."
+
+  # Sources africaines : flux RSS ou pages à vérifier en Phase 2 (robots.txt).
+  - name: emploi_ci
+    kind: html
+    zone: 1
+    priority: 1
+    enabled: false
+    config: {base_url: "https://www.emploi.ci", rate_limit_seconds: 10}
+    note: "À valider en Phase 2 : RSS ou collecte légère autorisée."

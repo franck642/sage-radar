@@ -1,0 +1,51 @@
+# Profil professionnel de référence (modifiez ce fichier pour changer la recherche)
+identity:
+  full_name: "À compléter"
+  headline: "Consultant support Sage X3 / Sage 100"
+  base_country: "Côte d'Ivoire"
+  base_city: "Abidjan"
+  remote_ok: true
+  min_tjm: null            # à renseigner si vous voulez filtrer
+  currency: EUR
+
+# weight : importance dans le score (1 à 10)
+skills:
+  - {name: "Sage X3", category: sage_x3, weight: 10}
+  - {name: "Sage X3 Achats", category: sage_x3, weight: 8}
+  - {name: "Sage X3 Ventes", category: sage_x3, weight: 8}
+  - {name: "Sage X3 Stocks", category: sage_x3, weight: 8}
+  - {name: "Sage X3 Finance", category: sage_x3, weight: 8}
+  - {name: "Sage 100", category: sage_100, weight: 10}
+  - {name: "Sage 100 Comptabilité", category: sage_100, weight: 8}
+  - {name: "Sage 100 Gestion commerciale", category: sage_100, weight: 8}
+  - {name: "Sage 100 Paie", category: sage_100, weight: 7}
+  - {name: "Support applicatif", category: support, weight: 7}
+  - {name: "Analyse et résolution d'incidents", category: support, weight: 6}
+  - {name: "SQL Server", category: sql, weight: 7}
+  - {name: "SQL", category: sql, weight: 6}
+  - {name: "Réconciliation de données", category: data, weight: 5}
+  - {name: "Reporting", category: data, weight: 5}
+  - {name: "Odoo", category: odoo, weight: 6}
+  - {name: "Python", category: dev, weight: 6}
+  - {name: "API REST", category: dev, weight: 6}
+  - {name: "Intégration de systèmes", category: dev, weight: 5}
+
+experiences: []        # à compléter : {title, company, start, end, description}
+certifications: []     # à compléter : {name, issuer, year}
+
+# Phrases de recherche. category : freelance | cdi | cdd | other
+keywords:
+  - {phrase: "mission freelance consultant Sage X3", category: freelance, priority: 1}
+  - {phrase: "freelance consultant Sage 100", category: freelance, priority: 1}
+  - {phrase: "consultant technico-fonctionnel Sage", category: freelance, priority: 1}
+  - {phrase: "freelance support ERP SQL Server", category: freelance, priority: 1}
+  - {phrase: "mission migration Sage X3", category: freelance, priority: 1}
+  - {phrase: "développeur intégration ERP API", category: freelance, priority: 1}
+  - {phrase: "support applicatif Sage X3", category: freelance, priority: 1}
+  - {phrase: "consultant Sage X3 CDI", category: cdi, priority: 2}
+  - {phrase: "consultant Sage 100 CDI", category: cdi, priority: 2}
+  - {phrase: "technicien support ERP", category: cdi, priority: 2}
+  - {phrase: "administrateur ERP Sage", category: cdi, priority: 2}
+  - {phrase: "CDD consultant Sage", category: cdd, priority: 3}
+  - {phrase: "CDD technicien support informatique", category: cdd, priority: 3}
+  - {phrase: "appel d'offres ERP Sage", category: other, priority: 4}
