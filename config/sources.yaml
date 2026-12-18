@@ -6,24 +6,27 @@ sources:
     kind: imap
     zone: 4
     priority: 1
-    enabled: false
-    config: {mailbox: INBOX, senders: ["linkedin.com", "indeed.com", "malt.fr", "free-work.com"]}
-    note: "Alertes e-mail LinkedIn/Indeed/Malt/Free-Work lues dans un Gmail dédié."
+    enabled: true
+    config:
+      mailbox: INBOX
+      lookback_days: 7          # chevauchement volontaire, les doublons sont ignorés
+      senders: ["linkedin.com", "indeed.com", "malt.fr", "malt.com", "free-work.com"]
+    note: "Alertes e-mail LinkedIn/Indeed/Malt/Free-Work lues dans un Gmail dédié (GMAIL_ADDRESS, GMAIL_APP_PASSWORD)."
 
   - name: france_travail
     kind: api
     zone: 4
     priority: 2
     enabled: false
-    config: {api: offres_emploi}
+    config: {max_queries: 8, rate_limit_seconds: 1}
     note: "Nécessite FT_CLIENT_ID et FT_CLIENT_SECRET."
 
   - name: adzuna
     kind: api
     zone: 4
     priority: 2
-    enabled: false
-    config: {countries: [fr, be, ch, ca]}
+    enabled: true
+    config: {countries: [fr, be, ch, ca], max_queries: 6, rate_limit_seconds: 1}
     note: "Nécessite ADZUNA_APP_ID et ADZUNA_APP_KEY."
 
   - name: google_cse
@@ -31,14 +34,26 @@ sources:
     zone: 4
     priority: 3
     enabled: false
-    config: {max_results_per_query: 10}
-    note: "Optionnel. Nécessite GOOGLE_CSE_KEY et GOOGLE_CSE_CX."
+    config: {max_queries: 6, max_results_per_query: 10, fetch_pages: false}
+    note: "Optionnel. Nécessite GOOGLE_CSE_KEY et GOOGLE_CSE_CX. Quota gratuit ~100 requêtes/jour."
 
-  # Sources africaines : flux RSS ou pages à vérifier en Phase 2 (robots.txt).
+  - name: rss_feeds
+    kind: rss
+    connector: rss
+    zone: 4
+    priority: 3
+    enabled: false
+    config:
+      feeds: []
+      # Exemple (n'inventez pas d'URL : copiez le vrai lien RSS d'un site) :
+      # - {url: "https://exemple.com/flux-emplois.xml", country: "Côte d'Ivoire", default_category: other}
+    note: "Flux RSS/Atom de sites d'emploi ou d'intégrateurs Sage."
+
+  # Sites africains : pas de connecteur tant que leur RSS / robots.txt n'ont pas été vérifiés.
   - name: emploi_ci
     kind: html
     zone: 1
     priority: 1
     enabled: false
     config: {base_url: "https://www.emploi.ci", rate_limit_seconds: 10}
-    note: "À valider en Phase 2 : RSS ou collecte légère autorisée."
+    note: "À valider (Phase 2b) : RSS ou collecte légère autorisée par robots.txt."

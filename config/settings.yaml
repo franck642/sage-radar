@@ -32,3 +32,14 @@ verification:
   timeout_seconds: 10
   user_agent: "SageOpportunityRadar/0.1 (veille personnelle)"
   respect_robots_txt: true
+
+# Analyse IA (Phase 4). Les modèles gratuits changent : ajustez ici sans toucher au code.
+ai:
+  provider: gemini
+  model: gemini-4-hydrogen          # modèle principal (gratuit à la date de vérification)
+  fallback_models: [gemini-3.5-flash-lite]   # essayés si le principal est introuvable
+  max_per_run: 15                   # annonces analysées par cycle (protège le quota gratuit)
+  delay_seconds: 6                  # pause entre deux appels
+  max_description_chars: 4000
+  temperature: 0.2
+  blend_ai_weight: 0.7              # score final = 70 % IA + 30 % pré-score

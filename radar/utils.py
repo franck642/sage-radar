@@ -47,3 +47,18 @@ def content_hash(title: str, company: str | None, country: str | None) -> str:
     """Empreinte stable pour repérer la même annonce publiée sur plusieurs sites."""
     base = "|".join([_normalize_text(title), _normalize_text(company), _normalize_text(country)])
     return hashlib.sha256(base.encode("utf-8")).hexdigest()
+
+
+def parse_date(value) -> "date | None":
+    """Lit une date ISO (avec ou sans heure). Renvoie None si illisible."""
+    from datetime import date, datetime
+    if not value:
+        return None
+    s = str(value).strip().replace("Z", "+00:00")
+    try:
+        return datetime.fromisoformat(s).date()
+    except ValueError:
+        try:
+            return date.fromisoformat(s[:10])
+        except ValueError:
+            return None
