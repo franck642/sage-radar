@@ -88,7 +88,7 @@ class GeminiClient:
                 self.sleep(3 * (attempt + 1))
                 continue
             raise AIError(f"requête refusée (HTTP {code}) {msg}")
-        raise AIError(f"service indisponible : {last}")
+        raise AIModelNotFound(f"modèle {model} indisponible ({last})")
 
     def generate_json(self, system: str, user: str) -> dict:
         last_exc: Optional[Exception] = None

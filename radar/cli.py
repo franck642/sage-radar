@@ -206,6 +206,11 @@ def cmd_run_cycle(args: argparse.Namespace) -> int:
         due, reason = cycle.is_due(conn, settings)
         if not due:
             print(f"Pas de cycle maintenant : {reason}.")
+            extra = cycle.run_pending_ai(conn, settings, profile, _ai_client(settings))
+            if extra:
+                print(f"Rattrapage IA : {extra['analyzed']} analysée(s), {extra['failed']} échec(s)"
+                      + (f" | {extra['stopped']}" if extra["stopped"] else ""))
+            conn.close()
             return 0
     trigger = "manual" if args.force else "scheduled"
     res = cycle.run_cycle(conn, settings, profile, sources, trigger=trigger, ai_client=_ai_client(settings))
@@ -239,6 +244,30 @@ def cmd_schedule_info(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ai_models(_: argparse.Namespace) -> int:
+    settings = config.load_settings()
+    config.load_env()
+    key = config.secret("GEMINI_API_KEY")
+    if not key:
+        print("GEMINI_API_KEY absente de .env", file=sys.stderr)
+        return 1
+    r = make_session().get("https://generativelanguage.googleapis.com/v1beta/models",
+                           params={"pageSize": 200}, headers={"x-goog-api-key": key}, timeout=30)
+    if r.status_code != 200:
+        print(f"ERREUR HTTP {r.status_code} : la clé est refusée ou le service est indisponible.")
+        return 1
+    names = sorted(m["name"].split("/", 1)[1] for m in r.json().get("models", [])
+                   if "generateContent" in m.get("supportedGenerationMethods", []))
+    wanted = [settings.get("ai", {}).get("model")] + list(settings.get("ai", {}).get("fallback_models", []))
+    print(f"{len(names)} modèles disponibles pour votre clé :")
+    for n in names:
+        print(f"  {'*' if n in wanted else ' '} {n}")
+    for w in wanted:
+        if w and w not in names:
+            print(f"ATTENTION : « {w} » (settings.yaml) n'est pas proposé pour votre clé.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar", description="Sage Opportunity Radar")
     parser.add_argument("--version", action="version", version=__version__)
@@ -255,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     pr.set_defaults(func=cmd_run_cycle)
     sub.add_parser("health", help="État du planificateur (code de sortie 1 si anormal)").set_defaults(func=cmd_health)
     sub.add_parser("schedule-info", help="Afficher la ligne cron correspondant à l'heure d'envoi").set_defaults(func=cmd_schedule_info)
+    sub.add_parser("ai-models", help="Lister les modèles Gemini disponibles pour votre clé").set_defaults(func=cmd_ai_models)
     pa = sub.add_parser("analyze", help="Analyse IA (résumé + score) des meilleures annonces non analysées")
     pa.add_argument("--limit", type=int, default=None, help="Nombre maximum d'annonces à analyser")
     pa.set_defaults(func=cmd_analyze)

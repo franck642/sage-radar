@@ -96,3 +96,8 @@ l'IA ne fait pas échouer le cycle : il est marqué « partiel ». Un cycle rest
 5. Ensuite le cycle se déclenche seul chaque jour à 08:00 (Abidjan) et ne s'exécute réellement que toutes les 48 h.
 La base `data/radar.db` est sauvegardée dans le dépôt après chaque cycle. Faites `git pull` avant de relancer
 le radar en local, pour ne pas créer de conflit.
+
+## Si l'IA est indisponible
+- `python -m radar ai-models` liste les modèles Gemini réellement disponibles pour votre clé (a copier dans `settings.yaml`, section `ai`).
+- Un modèle surchargé (HTTP 503) est abandonné au profit du suivant (`fallback_models`). Si aucun ne répond, l'analyse s'arrête,
+  le cycle est marqué « partiel » et l'analyse est rattrapée automatiquement au prochain passage quotidien, sans attendre 48 h.

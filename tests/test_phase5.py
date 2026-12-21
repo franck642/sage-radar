@@ -175,3 +175,42 @@ def test_health_states(env):
     assert cycle.health(conn, settings, NOW)["state"] == "overdue"
     conn.execute("DELETE FROM search_run"); add_run(conn, 20); add_run(conn, 1, "failed")
     assert cycle.health(conn, settings, NOW)["state"] == "last_failed"
+
+
+def test_cycle_partial_when_ai_unavailable_and_catch_up_later(env, monkeypatch):
+    settings, profile, conn = env
+    monkeypatch.setitem(REGISTRY, "good", Good)
+    sources = [src("good")]
+    db.sync_sources(conn, sources)
+
+    class Down503:
+        last_model = None
+        def generate_json(self, *a): raise ai_mod.AIFatalError("aucun modèle disponible : 503")
+
+    res = cycle.run_cycle(conn, settings, profile, sources, session=NoNet(), ai_client=Down503(),
+                          sleep=lambda s: None)
+    assert res["status"] == "partial"
+    assert conn.execute("SELECT analyzed_at FROM opportunity").fetchone()[0] is None
+
+    class Works:
+        last_model = "m"
+        def generate_json(self, *a):
+            return {"category": "freelance", "work_mode": "remote", "sage_product": "x3", "score": 80,
+                    "summary": "ok", "accessible_from_ci": "yes"}
+
+    extra = cycle.run_pending_ai(conn, settings, profile, Works(), sleep=lambda s: None)
+    assert extra["analyzed"] == 1
+    assert cycle.run_pending_ai(conn, settings, profile, Works(), sleep=lambda s: None) is None
+    assert cycle.run_pending_ai(conn, settings, profile, None) is None
+
+
+def test_collection_keeps_connector_details(env, monkeypatch):
+    settings, profile, conn = env
+
+    class WithStats(Good):
+        last_stats = {"emails_scanned": 29}
+    monkeypatch.setitem(REGISTRY, "ws", WithStats)
+    sources = [src("ws")]
+    db.sync_sources(conn, sources)
+    res = cycle.run_cycle(conn, settings, profile, sources, session=NoNet(), sleep=lambda s: None)
+    assert res["collection"]["sources"]["ws"]["details"] == {"emails_scanned": 29}

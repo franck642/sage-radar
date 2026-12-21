@@ -183,3 +183,18 @@ def test_selection_skips_expired_low_score_and_respects_priority(env):
     rows = analysis.select_pending(conn, settings, 10)
     assert [r["category"] for r in rows] == ["freelance", "cdi"]
     assert len(analysis.select_pending(conn, settings, 1)) == 1      # limite respectée
+
+
+def test_overloaded_model_falls_back_to_next():
+    # m1 : 503 x3 (surchargé), puis m2 répond
+    c = client([Resp(503), Resp(503), Resp(503), gem(json.dumps(GOOD))])
+    assert c.generate_json("s", "u")["score"] == 90 and c.last_model == "m2"
+
+
+def test_all_models_overloaded_stops_run_without_wasting_time(env):
+    settings, profile, conn = env
+    seed(conn, profile, settings, [("Sage X3 A", "freelance", "https://a.com/1"),
+                                   ("Sage X3 B", "cdi", "https://a.com/2")])
+    res = analysis.analyze_pending(conn, settings, profile, client([Resp(503)] * 6), sleep=lambda s: None)
+    assert res["analyzed"] == 0 and "arrêt" in res["stopped"] and res["failed"] == 0
+    assert conn.execute("SELECT COUNT(*) FROM opportunity WHERE analyzed_at IS NULL").fetchone()[0] == 2

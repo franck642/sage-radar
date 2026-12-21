@@ -44,8 +44,11 @@ def _one_attempt(conn, settings, profile, sources, trigger, attempt, session, ai
             ai_stats = analysis.analyze_pending(conn, settings, profile, ai_client, sleep=sleep)
         status = col["status"]
         error = col["error"]
-        if ai_stats.get("stopped") and "arrêt" in str(ai_stats["stopped"]) and status == "success":
-            status, error = "partial", f"IA : {ai_stats['stopped']}"
+        if status == "success":
+            if ai_stats.get("stopped") and "arrêt" in str(ai_stats["stopped"]):
+                status, error = "partial", f"IA : {ai_stats['stopped']}"
+            elif ai_stats.get("selected") and ai_stats.get("analyzed", 0) == 0 and ai_stats.get("failed"):
+                status, error = "partial", f"IA : {ai_stats['failed']} annonce(s) non analysée(s)"
         summary.update(status=status, error=error, new=col["new"], found=col["found"],
                        collection=col, process=proc, ai=ai_stats,
                        no_sources=bool(error and error.startswith("Aucune source")))
@@ -118,3 +121,14 @@ def cron_for(settings: dict) -> str:
     local = datetime.now(tz).replace(hour=hh, minute=mm, second=0, microsecond=0)
     utc = local.astimezone(timezone.utc)
     return f"{utc.minute} {utc.hour} * * *"
+
+
+def run_pending_ai(conn, settings: dict, profile: dict, ai_client, sleep=time.sleep) -> Optional[dict]:
+    """Rattrape l'analyse IA en attente entre deux cycles (ex. service Gemini indisponible)."""
+    if ai_client is None:
+        return None
+    pipeline.normalize_new(conn, profile)
+    pipeline.score_pending(conn, profile, settings)
+    if not analysis.select_pending(conn, settings, 1):
+        return None
+    return analysis.analyze_pending(conn, settings, profile, ai_client, sleep=sleep)

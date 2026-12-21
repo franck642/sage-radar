@@ -32,6 +32,7 @@ def run_collection(conn, settings: dict, profile: dict, sources: list[dict],
         sr_id = cur.lastrowid
         conn.commit()
         counts = {"found": 0, "new": 0, "seen": 0, "duplicate": 0}
+        details: dict = {}
         try:
             cls = REGISTRY.get(src.get("connector", name))
             if cls is None:
@@ -42,6 +43,7 @@ def run_collection(conn, settings: dict, profile: dict, sources: list[dict],
                 _, state = db.insert_listing(conn, listing, sid, run_id, zone=src["zone"])
                 counts["found"] += 1
                 counts[state] += 1
+            details = dict(connector.last_stats or {})
             status, error = "success", None
             conn.execute("UPDATE source SET last_success_at=?, last_error=NULL WHERE id=?",
                          (utcnow_iso(), sid))
@@ -62,7 +64,7 @@ def run_collection(conn, settings: dict, profile: dict, sources: list[dict],
         conn.commit()
         for k in totals:
             totals[k] += counts[k]
-        per_source[name] = {**counts, "status": status, "error": error}
+        per_source[name] = {**counts, "status": status, "error": error, "details": details}
 
     if not selected:
         overall, error = "failed", "Aucune source activée (voir config/sources.yaml)."
