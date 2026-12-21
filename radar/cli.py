@@ -6,9 +6,10 @@ import json
 import logging
 import sys
 
-from radar import __version__, analysis, collector, config, cycle, db, pipeline
+from radar import __version__, analysis, collector, config, cycle, db, notify, pipeline
 from radar import ai as ai_mod
 from radar.http import make_session
+import radar.notify.channels  # noqa: F401
 
 
 def cmd_check_config(_: argparse.Namespace) -> int:
@@ -210,10 +211,15 @@ def cmd_run_cycle(args: argparse.Namespace) -> int:
             if extra:
                 print(f"Rattrapage IA : {extra['analyzed']} analysée(s), {extra['failed']} échec(s)"
                       + (f" | {extra['stopped']}" if extra["stopped"] else ""))
+            late = notify.retry_pending(conn, settings)
+            if late:
+                _print_notify(late)
             conn.close()
             return 0
     trigger = "manual" if args.force else "scheduled"
-    res = cycle.run_cycle(conn, settings, profile, sources, trigger=trigger, ai_client=_ai_client(settings))
+    results = {}
+    res = cycle.run_cycle(conn, settings, profile, sources, trigger=trigger, ai_client=_ai_client(settings),
+                          notifier=lambda summ: results.update(notify.send_report(conn, settings, summ)))
     print(f"\nCycle #{res.get('run_id', '-')} : {res['status']} (tentative {res.get('attempt', 1)})")
     if res["status"] == "skipped":
         print(f"  {res['error']}")
@@ -224,6 +230,7 @@ def cmd_run_cycle(args: argparse.Namespace) -> int:
           + (f" | {ai_s['stopped']}" if ai_s.get("stopped") else ""))
     if res.get("error"):
         print(f"  Remarque : {res['error']}")
+    _print_notify(results)
     conn.close()
     return 0 if res["status"] in ("success", "partial") else 2
 
@@ -268,6 +275,54 @@ def cmd_ai_models(_: argparse.Namespace) -> int:
     return 0
 
 
+def _print_notify(results: dict) -> None:
+    if not results:
+        return
+    if "skipped" in results:
+        print(f"  Notifications : {results['skipped']}")
+        return
+    print("  Notifications :")
+    for k, v in results.items():
+        if k != "opportunities":
+            print(f"    - {k}: {v}")
+
+
+def cmd_notify_test(_: argparse.Namespace) -> int:
+    config.load_env()
+    settings = config.load_settings()
+    chans = notify.external_channels(settings)
+    if not chans:
+        print("Aucun canal utilisable : renseignez TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID et/ou "
+              "GMAIL_ADDRESS + GMAIL_APP_PASSWORD dans .env.")
+        return 1
+    code = 0
+    for name, ch in chans.items():
+        try:
+            if name == "telegram":
+                ch.send(["📡 <b>Sage Radar</b> : test de notification réussi."])
+            else:
+                ch.send("Sage Radar : test de notification", "Sage Radar : test de notification réussi.",
+                        "<p>Sage Radar : test de notification réussi.</p>")
+            print(f"  {name}: envoyé")
+        except notify.channels.NotifyError as exc:
+            print(f"  {name}: ÉCHEC : {exc}")
+            code = 2
+    return code
+
+
+def cmd_report(_: argparse.Namespace) -> int:
+    """Aperçu du rapport qui serait envoyé (rien n'est envoyé ni marqué comme notifié)."""
+    from radar.notify import report as R
+    from radar.notify.channels import strip_tags
+    settings, _, conn = _open()
+    row = db.latest_run(conn)
+    summary = notify.summary_from_run(row) if row else {"status": "success"}
+    rep = R.build_report(conn, settings, summary)
+    print("\n\n".join(strip_tags(c) for c in R.format_telegram(rep)))
+    conn.close()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar", description="Sage Opportunity Radar")
     parser.add_argument("--version", action="version", version=__version__)
@@ -285,6 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("health", help="État du planificateur (code de sortie 1 si anormal)").set_defaults(func=cmd_health)
     sub.add_parser("schedule-info", help="Afficher la ligne cron correspondant à l'heure d'envoi").set_defaults(func=cmd_schedule_info)
     sub.add_parser("ai-models", help="Lister les modèles Gemini disponibles pour votre clé").set_defaults(func=cmd_ai_models)
+    sub.add_parser("notify-test", help="Envoyer un message de test sur Telegram / e-mail").set_defaults(func=cmd_notify_test)
+    sub.add_parser("report", help="Aperçu du rapport (sans rien envoyer)").set_defaults(func=cmd_report)
     pa = sub.add_parser("analyze", help="Analyse IA (résumé + score) des meilleures annonces non analysées")
     pa.add_argument("--limit", type=int, default=None, help="Nombre maximum d'annonces à analyser")
     pa.set_defaults(func=cmd_analyze)

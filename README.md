@@ -8,7 +8,7 @@ Veille automatique d'opportunités Sage 100 / Sage X3, exécutée par GitHub Act
 - [x] Phase 3 : normalisation, vérification des liens et dates, pré-score
 - [x] Phase 4 : analyse IA (Gemini) : résumé, score, compétences à mettre en avant
 - [x] Phase 5 : cycle automatique toutes les 48 h (GitHub Actions), relances, santé
-- [ ] Phase 6 : notifications Telegram et e-mail
+- [x] Phase 6 : notifications Telegram, e-mail et centre de notifications (en base)
 - [ ] Phase 7 : tableau de bord (Streamlit)
 - [ ] Phases 8 à 10 : tests, mise en ligne, vérification autonome
 
@@ -101,3 +101,17 @@ le radar en local, pour ne pas créer de conflit.
 - `python -m radar ai-models` liste les modèles Gemini réellement disponibles pour votre clé (a copier dans `settings.yaml`, section `ai`).
 - Un modèle surchargé (HTTP 503) est abandonné au profit du suivant (`fallback_models`). Si aucun ne répond, l'analyse s'arrête,
   le cycle est marqué « partiel » et l'analyse est rattrapée automatiquement au prochain passage quotidien, sans attendre 48 h.
+
+## Notifications (Phase 6)
+```bash
+python -m radar notify-test    # message de test sur Telegram et par e-mail
+python -m radar report         # aperçu du rapport, sans rien envoyer
+```
+- À la fin de chaque cycle : rapport Telegram + e-mail, **même sans nouveauté** (confirmation que la recherche a eu lieu).
+  Un cycle en échec est signalé aussi. Freelance toujours en premier, puis CDI, CDD, autres.
+- Seules les annonces non expirées et au score >= `min_score_notify` (60) sont listées, et chacune n'est notifiée qu'une fois.
+- Un rapport dont tous les canaux ont échoué est renvoyé automatiquement au passage quotidien suivant.
+- E-mail : envoyé depuis le Gmail dédié vers `NOTIFY_EMAIL_TO` (plusieurs adresses séparées par des virgules),
+  ou vers le Gmail dédié lui-même si cette variable est vide. Pour GitHub, créez aussi un secret `NOTIFY_EMAIL_TO` si vous l'utilisez
+  et un secret pour chaque variable Telegram : `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- Les secrets sont retirés de tous les messages d'erreur avant d'être enregistrés dans la base.
