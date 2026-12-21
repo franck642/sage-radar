@@ -281,3 +281,23 @@ def counts(conn: sqlite3.Connection) -> dict:
         "runs": one("SELECT COUNT(*) FROM search_run"),
         "sources_active": one("SELECT COUNT(*) FROM source WHERE is_active = 1"),
     }
+
+
+def close_stale_runs(conn: sqlite3.Connection, hours: int = 3) -> int:
+    """Clôture les cycles « running » trop anciens (interrompus) pour ne jamais bloquer le suivant."""
+    from datetime import datetime, timedelta, timezone
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).replace(microsecond=0).isoformat()
+    cur = conn.execute(
+        "UPDATE search_run SET status='failed', finished_at=?, error='Cycle interrompu (jamais terminé)' "
+        "WHERE status='running' AND started_at < ?", (utcnow_iso(), cutoff))
+    conn.commit()
+    return cur.rowcount
+
+
+def running_run(conn: sqlite3.Connection):
+    return conn.execute("SELECT id, started_at FROM search_run WHERE status='running' "
+                        "ORDER BY started_at DESC LIMIT 1").fetchone()
+
+
+def latest_run(conn: sqlite3.Connection):
+    return conn.execute("SELECT * FROM search_run ORDER BY started_at DESC, id DESC LIMIT 1").fetchone()

@@ -13,7 +13,7 @@ log = logging.getLogger("radar.collector")
 
 def run_collection(conn, settings: dict, profile: dict, sources: list[dict],
                    only: Optional[str] = None, trigger: str = "manual",
-                   session=None, run_id: Optional[int] = None) -> dict:
+                   session=None, run_id: Optional[int] = None, finish: bool = True) -> dict:
     """Collecte sur toutes les sources activées (ou sur `only`, même désactivée)."""
     selected = [s for s in sources if (s["name"] == only if only else s.get("enabled"))]
     if only and not selected:
@@ -73,5 +73,6 @@ def run_collection(conn, settings: dict, profile: dict, sources: list[dict],
     else:
         overall, error = "success", None
     stats = {**totals, "sources": per_source}
-    db.finish_run(conn, run_id, overall, stats, error)
+    if finish:
+        db.finish_run(conn, run_id, overall, stats, error)
     return {"run_id": run_id, "status": overall, "error": error, **stats}

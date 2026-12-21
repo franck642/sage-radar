@@ -6,7 +6,7 @@ import json
 import logging
 import sys
 
-from radar import __version__, analysis, collector, config, db, pipeline
+from radar import __version__, analysis, collector, config, cycle, db, pipeline
 from radar import ai as ai_mod
 from radar.http import make_session
 
@@ -189,6 +189,56 @@ def cmd_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ai_client(settings):
+    cfg = settings.get("ai", {})
+    key = config.secret("GEMINI_API_KEY")
+    if not key:
+        return None
+    models = [cfg.get("model", "gemini-4-hydrogen")] + list(cfg.get("fallback_models", []))
+    return ai_mod.GeminiClient(make_session(), key, models, temperature=float(cfg.get("temperature", 0.2)))
+
+
+def cmd_run_cycle(args: argparse.Namespace) -> int:
+    settings, profile, conn = _open()
+    sources = config.load_sources()
+    db.sync_sources(conn, sources)
+    if not args.force:
+        due, reason = cycle.is_due(conn, settings)
+        if not due:
+            print(f"Pas de cycle maintenant : {reason}.")
+            return 0
+    trigger = "manual" if args.force else "scheduled"
+    res = cycle.run_cycle(conn, settings, profile, sources, trigger=trigger, ai_client=_ai_client(settings))
+    print(f"\nCycle #{res.get('run_id', '-')} : {res['status']} (tentative {res.get('attempt', 1)})")
+    if res["status"] == "skipped":
+        print(f"  {res['error']}")
+        return 0
+    print(f"  Annonces : {res.get('found', 0)} trouvées, {res.get('new', 0)} nouvelles")
+    ai_s = res.get("ai", {})
+    print(f"  IA : {ai_s.get('analyzed', 0)} analysées" + (f" ({ai_s['skipped']})" if ai_s.get("skipped") else "")
+          + (f" | {ai_s['stopped']}" if ai_s.get("stopped") else ""))
+    if res.get("error"):
+        print(f"  Remarque : {res['error']}")
+    conn.close()
+    return 0 if res["status"] in ("success", "partial") else 2
+
+
+def cmd_health(_: argparse.Namespace) -> int:
+    settings, _, conn = _open()
+    h = cycle.health(conn, settings)
+    print(f"[{h['state'].upper()}] {h['message']}")
+    conn.close()
+    return 0 if h["state"] == "ok" else 1
+
+
+def cmd_schedule_info(_: argparse.Namespace) -> int:
+    settings = config.load_settings()
+    s = settings["schedule"]
+    print(f"Fuseau : {s['timezone']} | heure : {s['send_time']} | intervalle : {s['interval_hours']} h")
+    print(f"Ligne cron (UTC) pour .github/workflows/radar.yml : \"{cycle.cron_for(settings)}\"")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar", description="Sage Opportunity Radar")
     parser.add_argument("--version", action="version", version=__version__)
@@ -200,6 +250,11 @@ def main(argv: list[str] | None = None) -> int:
     pc.add_argument("--source", help="Ne lancer que cette source (même si elle est désactivée)")
     pc.set_defaults(func=cmd_collect)
     sub.add_parser("process", help="Normaliser, vérifier les liens/dates et pré-scorer").set_defaults(func=cmd_process)
+    pr = sub.add_parser("run-cycle", help="Cycle complet (collecte, traitement, IA), seulement s'il est dû")
+    pr.add_argument("--force", action="store_true", help="Lancer même si le dernier cycle est récent")
+    pr.set_defaults(func=cmd_run_cycle)
+    sub.add_parser("health", help="État du planificateur (code de sortie 1 si anormal)").set_defaults(func=cmd_health)
+    sub.add_parser("schedule-info", help="Afficher la ligne cron correspondant à l'heure d'envoi").set_defaults(func=cmd_schedule_info)
     pa = sub.add_parser("analyze", help="Analyse IA (résumé + score) des meilleures annonces non analysées")
     pa.add_argument("--limit", type=int, default=None, help="Nombre maximum d'annonces à analyser")
     pa.set_defaults(func=cmd_analyze)

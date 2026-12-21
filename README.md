@@ -7,7 +7,7 @@ Veille automatique d'opportunités Sage 100 / Sage X3, exécutée par GitHub Act
 - [x] Phase 2 : collecte (alertes Gmail, France Travail, Adzuna, RSS, recherche web). Sites africains : Phase 2b
 - [x] Phase 3 : normalisation, vérification des liens et dates, pré-score
 - [x] Phase 4 : analyse IA (Gemini) : résumé, score, compétences à mettre en avant
-- [ ] Phase 5 : cycle automatique toutes les 48 h (GitHub Actions)
+- [x] Phase 5 : cycle automatique toutes les 48 h (GitHub Actions), relances, santé
 - [ ] Phase 6 : notifications Telegram et e-mail
 - [ ] Phase 7 : tableau de bord (Streamlit)
 - [ ] Phases 8 à 10 : tests, mise en ligne, vérification autonome
@@ -73,3 +73,26 @@ python -m radar show 12            # fiche détaillée de l'annonce n°12
 - Score final = 70 % IA + 30 % pré-score. Une annonce déjà analysée n'est jamais ré-analysée.
 - Seules vos compétences sont envoyées à l'IA, jamais votre nom ni vos coordonnées.
 - Palier gratuit Google : les données envoyées peuvent servir à améliorer leurs produits.
+
+## Cycle automatique (Phase 5)
+```bash
+python -m radar run-cycle           # lance un cycle seulement s'il est dû (48 h écoulées)
+python -m radar run-cycle --force   # lance un cycle tout de suite
+python -m radar health              # état du planificateur (code de sortie 1 si anormal)
+python -m radar schedule-info       # ligne cron correspondant à l'heure d'envoi
+```
+Un cycle = collecte -> traitement (liens, dates, pré-score) -> analyse IA. En cas d'échec complet,
+il est relancé automatiquement (`max_retries`, `retry_delay_minutes` dans settings.yaml). Une panne de
+l'IA ne fait pas échouer le cycle : il est marqué « partiel ». Un cycle resté bloqué plus de 3 h est clôturé.
+
+### Mise en ligne sur GitHub (gratuit)
+1. Créez un dépôt **privé** sur github.com (par exemple `sage-radar`).
+2. Dans le dossier du projet : `git init`, `git add .`, `git commit -m "Sage Radar"`, puis les commandes
+   « push an existing repository » affichées par GitHub. Vérifiez que `.env` n'est PAS dans la liste (`git status`).
+3. Sur GitHub : Settings > Secrets and variables > Actions > New repository secret. Créez un secret par
+   variable du fichier `.env` qui est remplie (GEMINI_API_KEY, GMAIL_ADDRESS, GMAIL_APP_PASSWORD,
+   ADZUNA_APP_ID, ADZUNA_APP_KEY...).
+4. Onglet Actions > « Radar (cycle toutes les 48 h) » > Run workflow : premier cycle manuel.
+5. Ensuite le cycle se déclenche seul chaque jour à 08:00 (Abidjan) et ne s'exécute réellement que toutes les 48 h.
+La base `data/radar.db` est sauvegardée dans le dépôt après chaque cycle. Faites `git pull` avant de relancer
+le radar en local, pour ne pas créer de conflit.
