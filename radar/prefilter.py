@@ -8,6 +8,8 @@ from radar.normalize import detect_sage_product
 from radar.utils import _normalize_text, parse_date
 
 CATEGORY_POINTS = {"freelance": 10, "cdi": 7, "cdd": 5, "other": 0}
+# Points de localisation (modifiables dans settings.yaml : scoring.location_points)
+LOCATION_DEFAULTS = {"zone1": 25, "zone2": 18, "zone3": 14, "remote": 12, "hybrid": 2, "unknown": 3, "onsite": -12}
 
 
 def band(score: int, bands: dict) -> str:
@@ -42,12 +44,15 @@ def score_row(row, profile: dict, settings: dict, today: date | None = None) -> 
     br["category"] = CATEGORY_POINTS.get(row["category"], 0)
 
     zone, mode = row["zone"], row["work_mode"]
+    pts = {**LOCATION_DEFAULTS, **(settings.get("scoring", {}).get("location_points") or {})}
     if zone == 1:
-        loc = 12
-    elif zone in (2, 3):
-        loc = 8
+        loc = pts["zone1"]
+    elif zone == 2:
+        loc = pts["zone2"]
+    elif zone == 3:
+        loc = pts["zone3"]
     elif zone == 4:
-        loc = {"remote": 12, "hybrid": 2, "unknown": 3, "onsite": -8}.get(mode, 0)
+        loc = pts.get(mode, 0)
     else:
         loc = 3 if mode == "remote" else 0
     br["location"] = loc

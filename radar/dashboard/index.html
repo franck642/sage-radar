@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sage Opportunity Radar</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--card:#fff;--tx:#1b2330;--mut:#667085;--line:#e3e6ec;--pri:#1f6feb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--fr:#7c3aed;--cdi:#0369a1;--cdd:#0f766e;--oth:#64748b;--acc:#ff4a1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141b;--card:#171d26;--tx:#e6e9ef;--mut:#98a2b3;--line:#2a3340;--pri:#5b9cff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--fr:#a78bfa;--cdi:#38bdf8;--cdd:#2dd4bf;--oth:#94a3b8}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+#app{display:flex;min-height:100vh}#nav{width:220px;background:var(--card);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;flex-shrink:0}
+#nav h1{font-size:16px;margin:0 8px 16px}#nav a{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;color:var(--tx);text-decoration:none;margin-bottom:2px}
+#nav a.on,#nav a:hover{background:color-mix(in srgb,var(--pri) 14%,transparent)}#main{flex:1;padding:22px;min-width:0;max-width:1180px}
+h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 4px;font-size:16px}.muted{color:var(--mut)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.err{border-color:var(--bad);color:var(--bad)}.grid{display:grid;gap:12px}.kpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:14px}
+.kpi{cursor:pointer}.kpi b{display:block;font-size:26px}.kpi span{color:var(--mut);font-size:13px}.kpi:hover{border-color:var(--pri)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.cat-freelance{color:var(--fr);border-color:var(--fr)}.cat-cdi{color:var(--cdi);border-color:var(--cdi)}.cat-cdd{color:var(--cdd);border-color:var(--cdd)}.cat-other{color:var(--oth)}
+.s-hi{background:var(--ok);color:#fff;border-color:var(--ok)}.s-mid{background:var(--warn);color:#fff;border-color:var(--warn)}.s-lo{color:var(--mut)}
+.a-active{color:var(--ok)}.a-unverified,.a-unreachable{color:var(--warn)}.a-expired{color:var(--bad)}
+.bar{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;margin:5px 0;font-size:13px}.bar i{display:block;height:10px;border-radius:5px;background:var(--pri)}
+.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button.dang{color:var(--bad)}button:disabled{opacity:.5}
+.filters input[type=search]{flex:1 1 220px}.opp{cursor:pointer;margin-bottom:10px}.opp.unread{border-left:4px solid var(--pri)}.opp .sum{margin:6px 0 0;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between}.row>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;justify-content:flex-end;z-index:10}#drawer.open{display:flex}
+#panel{width:min(720px,100%);background:var(--bg);overflow:auto;padding:18px}dl{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;margin:10px 0}dt{color:var(--mut)}dd{margin:0}
+ul{margin:4px 0 10px;padding-left:20px}.hl{margin:12px 0}textarea{width:100%;min-height:60px}table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:top}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:8px;display:none;z-index:20}
+.banner{padding:10px 14px;border-radius:10px;margin-bottom:14px;border:1px solid var(--line)}.b-ok{border-color:var(--ok)}.b-bad{border-color:var(--bad)}.b-warn{border-color:var(--warn)}
+.form input{width:100%}.frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:6px;align-items:center}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.side{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.side h3{font-size:20px;margin:0 0 4px}.side h3+i{display:block;width:44px;height:3px;background:var(--acc);margin-bottom:10px}
+.side>label{display:block;font-weight:600;margin:12px 0 4px}.side select,.side input:not([type=checkbox]){width:100%;border-radius:12px;padding:10px 12px}
+.side .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .chk{display:flex;gap:6px;margin:8px 0;font-weight:400}.side button{width:100%;margin-top:10px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.tg button{width:44px;height:40px;font-size:18px;padding:0;margin-right:6px}.tg button.on{border-color:var(--acc);color:var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.cards.list{grid-template-columns:1fr}
+.jc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:2px}.jc:hover{border-color:var(--acc)}
+.jc.unread{box-shadow:inset 4px 0 0 var(--pri)}.jc .top{display:flex;gap:14px}.jc .top>div{min-width:0}
+.avatar{width:56px;height:56px;border-radius:14px;background:#0f172a;color:#ff6a3d;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.jc h3{font-size:16px;margin:0;overflow-wrap:anywhere}.jc .co{font-weight:700;letter-spacing:.3px;text-transform:uppercase;font-size:12px;margin:4px 0 8px;overflow-wrap:anywhere}
+.round{width:36px;height:36px;border-radius:50%;padding:0;margin-right:6px;background:var(--bg);color:var(--mut)}.round.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.cb{padding:4px 12px;border-radius:99px;font-size:13px;background:color-mix(in srgb,currentColor 12%,transparent);margin-right:6px;display:inline-block}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;margin:0 6px 6px 0}
+.pills{margin-top:8px}.ago{align-self:flex-end;color:var(--mut);font-size:13px}.pager{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:16px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.side{order:-1;position:static}}
+@media(max-width:800px){#app{flex-direction:column}#nav{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px;padding:8px}#nav h1{width:100%}#main{padding:14px}dl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"><nav id="nav"></nav><main id="main"></main></div>
+<div id="drawer"><div id="panel"></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const $ = (id) => document.getElementById(id);
+const CAT = {freelance: "Freelance", cdi: "CDI", cdd: "CDD", other: "Autre"};
+const MODE = {remote: "Télétravail", onsite: "Présentiel", hybrid: "Hybride", unknown: "Mode inconnu"};
+const AVAIL = {active: "Lien vérifié", unverified: "Non vérifiée", unreachable: "Injoignable", expired: "Expirée"};
+const STATUS = {to_review: "À examiner", interesting: "Intéressante", preparing: "Candidature en préparation",
+  sent: "Candidature envoyée", interview: "Entretien programmé", accepted: "Acceptée", rejected: "Refusée", archived: "Archivée"};
+const SAGE = {x3: "Sage X3", sage100: "Sage 100", both: "Sage X3 + Sage 100"};
+const HEALTH = {ok: ["b-ok", "Planificateur en bonne santé"], never: ["b-warn", "Aucun cycle exécuté"],
+  failing: ["b-bad", "Aucun cycle réussi"], overdue: ["b-bad", "Planificateur en retard"], last_failed: ["b-warn", "Dernier cycle en échec"]};
+const SVGNS = ["svg", "rect", "circle", "g", "text", "title"];
+const state = {filters: {sort: "priority"}};
+
+function safeUrl(u) { try { const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : null; } catch (e) { return null; } }
+function h(tag, attrs, ...kids) {
+  const el = SVGNS.includes(tag) ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  const props = {};
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "href") { const u = safeUrl(v); if (u) el.setAttribute("href", u); }
+    else if (k === "value" || k === "checked" || k === "disabled") props[k] = v;
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue;
+    el.appendChild(typeof c === "object" && c.nodeType ? c : document.createTextNode(String(c)));   // jamais d'innerHTML : texte seulement
+  }
+  for (const [k, v] of Object.entries(props)) el[k] = v;
+  return el;
+}
+async function api(method, path, body) {
+  const opt = {method, headers: {"X-Radar-Token": TOKEN, "Content-Type": "application/json"}};
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  let data = {}; try { data = await r.json(); } catch (e) { /* corps vide */ }
+  if (!r.ok) throw new Error(data.error || ("Erreur " + r.status));
+  return data;
+}
+let toastTimer;
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = msg; t.style.display = "block"; t.style.background = bad ? "var(--bad)" : "";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+const fmtDate = (s) => (s ? String(s).slice(0, 10) : null);
+function go(name, filters) { if (filters) state.filters = Object.assign({sort: "priority"}, filters); location.hash = "#/" + name; }
+
+/* ---------- composants ---------- */
+const badge = (txt, cls) => h("span", {class: "badge " + (cls || "")}, txt);
+function scoreBadge(it) {
+  if (it.score === null || it.score === undefined) return badge("Non noté", "s-lo");
+  const cls = it.score >= 75 ? "s-hi" : it.score >= 60 ? "s-mid" : "s-lo";
+  return badge(it.score + "/100" + (it.analyzed ? "" : " (pré-score)"), cls);
+}
+function hbars(data) {
+  if (!data.length) return h("p", {class: "muted"}, "Pas encore de données.");
+  const max = Math.max(...data.map((d) => d.count), 1);
+  return h("div", {}, data.map((d) => h("div", {class: "bar"}, h("span", {title: d.label}, d.label),
+    h("span", {}, h("i", {style: "width:" + Math.max(3, Math.round(100 * d.count / max)) + "%"})), h("span", {}, d.count))));
+}
+function evolution(data) {
+  const W = 600, H = 120, max = Math.max(...data.map((d) => d.count), 1), bw = W / data.length;
+  return h("svg", {viewBox: "0 0 " + W + " " + (H + 18), width: "100%", role: "img", "aria-label": "Nouvelles annonces par jour"},
+    data.map((d, i) => h("rect", {x: i * bw + 1, y: H - Math.round(H * d.count / max), width: Math.max(bw - 2, 1),
+      height: Math.max(Math.round(H * d.count / max), d.count ? 2 : 0), rx: 2, fill: "var(--pri)"}, h("title", {}, d.label + " : " + d.count))),
+    h("text", {x: 0, y: H + 14, fill: "var(--mut)", "font-size": 11}, data[0].label.slice(5)),
+    h("text", {x: W, y: H + 14, "text-anchor": "end", fill: "var(--mut)", "font-size": 11}, data[data.length - 1].label.slice(5)));
+}
+function donut(data) {
+  const total = data.reduce((a, d) => a + d.count, 0);
+  if (!total) return h("p", {class: "muted"}, "Pas encore de données.");
+  const colors = {freelance: "var(--fr)", cdi: "var(--cdi)", cdd: "var(--cdd)", other: "var(--oth)"};
+  const R = 40, C = 2 * Math.PI * R; let off = 0;
+  const arcs = data.filter((d) => d.count).map((d) => {
+    const len = C * d.count / total;
+    const c = h("circle", {cx: 60, cy: 60, r: R, fill: "none", "stroke-width": 20, stroke: colors[d.label] || "var(--oth)",
+      "stroke-dasharray": len + " " + (C - len), "stroke-dashoffset": -off, transform: "rotate(-90 60 60)"});
+    off += len; return c;
+  });
+  return h("div", {style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap"}, h("svg", {viewBox: "0 0 120 120", width: 130, height: 130}, arcs),
+    h("div", {}, data.map((d) => h("div", {}, badge(CAT[d.label] || d.label, "cat-" + d.label), " " + d.count + " (" + Math.round(100 * d.count / total) + " %)"))));
+}
+
+/* ---------- navigation ---------- */
+const NAV = [["dashboard", "Tableau de bord"], ["opportunities", "Opportunités"], ["notifications", "Notifications"],
+  ["history", "Historique"], ["profile", "Mon profil"]];
+async function renderNav(active) {
+  let unread = 0;
+  try { unread = (await api("GET", "/api/notifications")).filter((n) => !n.read).length; } catch (e) { /* ignoré */ }
+  $("nav").replaceChildren(h("h1", {}, "📡 Sage Radar"), ...NAV.map(([k, label]) =>
+    h("a", {href: "#/" + k, class: k === active ? "on" : ""}, h("span", {}, label), k === "notifications" && unread ? badge(String(unread), "s-hi") : null)));
+}
+
+/* ---------- tableau de bord ---------- */
+async function viewDashboard() {
+  const [s, hl] = await Promise.all([api("GET", "/api/stats"), api("GET", "/api/health")]);
+  const k = s.kpi, hv = HEALTH[hl.state] || ["", hl.state];
+  const kp = (label, val, filt) => h("div", {class: "card kpi", onclick: () => go("opportunities", filt)}, h("b", {}, val), h("span", {}, label));
+  return h("div", {},
+    h("h2", {}, "Tableau de bord"),
+    h("div", {class: "banner " + hv[0]}, h("b", {}, hv[1] + " : "), hl.message),
+    h("div", {class: "grid kpis"},
+      kp("Opportunités détectées", k.total, {}), kp("Nouvelles (48 h)", k.new_48h, {unread: "1"}),
+      kp("Côte d'Ivoire", k.cote_ivoire, {zone: "1"}), kp("Côte d'Ivoire + Afrique", k.africa, {zone: "africa"}),
+      kp("Missions freelance", k.freelance, {category: "freelance"}), kp("Offres CDI", k.cdi, {category: "cdi"}),
+      kp("Offres CDD", k.cdd, {category: "cdd"}), kp("Sage 100", k.sage100, {sage: "sage100"}), kp("Sage X3", k.x3, {sage: "x3"}),
+      kp("En télétravail", k.remote, {mode: "remote"}), kp("Très pertinentes (≥75)", k.very_relevant, {min_score: "75"}),
+      kp("Sauvegardées", k.saved, {favorites: "1"}), kp("Candidatures envoyées", k.applications_sent, {status: "sent"})),
+    h("div", {class: "grid charts"},
+      h("div", {class: "card"}, h("h3", {}, "Nouvelles annonces (30 jours)"), evolution(s.evolution)),
+      h("div", {class: "card"}, h("h3", {}, "Type de contrat"), donut(s.by_contract)),
+      h("div", {class: "card"}, h("h3", {}, "Pays"), hbars(s.by_country)),
+      h("div", {class: "card"}, h("h3", {}, "Technologies"), hbars(s.by_tech)),
+      h("div", {class: "card"}, h("h3", {}, "Plateformes"), hbars(s.by_platform))),
+    h("p", {class: "muted"}, k.expired + " annonce(s) expirée(s) masquée(s). Les données se mettent à jour avec « git pull » après chaque cycle."));
+}
+
+/* ---------- opportunités ---------- */
+const PAGE = 15;
+const longDate = (v) => { const d = new Date(v); return isNaN(d) ? null : d.toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"}); };
+function ago(v) {
+  const d = new Date(v); if (isNaN(d)) return null;
+  const n = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (n <= 0) return "aujourd'hui"; if (n === 1) return "hier"; if (n < 14) return "il y a " + n + " jours";
+  if (n < 60) return "il y a " + Math.floor(n / 7) + " semaines"; return "il y a " + Math.floor(n / 30) + " mois";
+}
+function initials(it) {
+  const words = String(it.company || it.title || "?").replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 1 || /\d/.test(w));
+  return ((words[0] || "?")[0] + ((words[1] || "")[0] || "")).toUpperCase();
+}
+const pill = (icon, text) => (text ? h("span", {class: "pill"}, icon + " " + text) : null);
+function oppCard(it) {
+  const round = (txt, title, on, fn) => h("button", {class: "round" + (on ? " on" : ""), title, onclick: (e) => { e.stopPropagation(); fn(e.currentTarget); }}, txt);
+  const fav = round(it.favorite ? "♥" : "♡", "Ajouter aux favoris", it.favorite, async (b) => {
+    it.favorite = !it.favorite;
+    try { await api("POST", "/api/opportunities/" + it.id + "/track", {favorite: it.favorite}); b.textContent = it.favorite ? "♥" : "♡"; b.className = "round" + (it.favorite ? " on" : ""); }
+    catch (err) { it.favorite = !it.favorite; toast(err.message, true); }
+  });
+  const sent = round("✉", "Marquer « candidature envoyée »", ["sent", "interview", "accepted", "rejected"].includes(it.status), async (b) => {
+    try { await api("POST", "/api/opportunities/" + it.id + "/track", {status: "sent"}); it.status = "sent"; b.className = "round on"; toast("Candidature marquée comme envoyée"); }
+    catch (err) { toast(err.message, true); }
+  });
+  const share = round("🔗", "Copier le lien de l'annonce", false, async () => {
+    try { await navigator.clipboard.writeText(it.url); toast("Lien copié"); } catch (err) { toast("Copie impossible : ouvrez la fiche", true); }
+  });
+  const pub = longDate(it.published_at || it.first_seen_at), dl = longDate(it.deadline_at);
+  const tags = [SAGE[it.sage_product], ...it.technologies, ...it.skills].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
+  return h("article", {class: "jc" + (it.read ? "" : " unread"), onclick: () => openDetail(it.id, null)},
+    h("div", {class: "top"}, h("div", {class: "avatar"}, initials(it)),
+      h("div", {}, h("h3", {}, it.title), h("div", {class: "co"}, it.company || it.domain), h("div", {}, fav, sent, share))),
+    h("div", {class: "pills"}, h("span", {class: "cb cat-" + it.category}, CAT[it.category] || it.category), scoreBadge(it),
+      badge(MODE[it.work_mode] || it.work_mode), badge(AVAIL[it.availability], "a-" + it.availability),
+      it.status !== "to_review" ? badge(STATUS[it.status]) : null),
+    h("div", {class: "pills"}, pill("📍", it.location), pill("📅", pub ? (dl ? pub + " – " + dl : pub) : null), pill("🏷", tags.join(" / ") || null)),
+    it.summary ? h("p", {class: "muted", style: "margin:4px 0"}, it.summary) : null,
+    h("span", {class: "ago"}, ago(it.published_at || it.first_seen_at) || ""));
+}
+async function viewOpportunities() {
+  const f = state.filters;
+  let page = 0, view = state.view || "grid", total = 0;
+  const listBox = h("div", {}), info = h("span", {class: "muted"}), pager = h("div", {class: "pager"});
+  const bList = h("button", {title: "Vue liste", onclick: () => setView("list")}, "☰"), bGrid = h("button", {title: "Vue grille", onclick: () => setView("grid")}, "▦");
+  function setView(v) { view = state.view = v; load().catch((x) => toast(x.message, true)); }
+  async function load() {
+    const q = new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v)));
+    q.set("limit", PAGE); q.set("offset", page * PAGE);
+    const r = await api("GET", "/api/opportunities?" + q.toString());
+    total = r.total;
+    const a = total ? page * PAGE + 1 : 0, b = page * PAGE + r.items.length, pages = Math.max(1, Math.ceil(total / PAGE));
+    info.textContent = "Affichage " + a + "–" + b + " sur " + total + " résultat" + (total > 1 ? "s" : "");
+    bList.className = view === "list" ? "on" : ""; bGrid.className = view === "grid" ? "on" : "";
+    listBox.className = "cards" + (view === "list" ? " list" : "");
+    listBox.replaceChildren(...(r.items.length ? r.items.map(oppCard) : [h("p", {class: "muted"}, "Aucune annonce ne correspond. Lancez un cycle ou changez les filtres.")]));
+    pager.replaceChildren(h("button", {disabled: page === 0, onclick: () => { page--; load(); window.scrollTo(0, 0); }}, "‹ Précédent"),
+      h("span", {class: "muted"}, "Page " + (page + 1) + " / " + pages),
+      h("button", {disabled: page + 1 >= pages, onclick: () => { page++; load(); window.scrollTo(0, 0); }}, "Suivant ›"));
+    return r;
+  }
+  const first = await load();
+  const facets = first.facets;
+  const changed = () => { page = 0; load().catch((x) => toast(x.message, true)); };
+  const set = (k) => (e) => { f[k] = e.target.type === "checkbox" ? (e.target.checked ? "1" : "") : e.target.value; changed(); };
+  const lab = (t) => h("label", {}, t);
+  const sel = (k, opts, ph) => h("select", {onchange: set(k), value: f[k] || ""}, h("option", {value: ""}, ph), opts.map(([v, l]) => h("option", {value: v}, l)));
+  const chk = (k, t) => h("label", {class: "chk"}, h("input", {type: "checkbox", checked: f[k] === "1", onchange: set(k)}), t);
+  const obj = (o) => Object.entries(o);
+  let timer;
+  const side = h("aside", {class: "side"}, h("h3", {}, "Faire une recherche"), h("i", {}),
+    lab("Mot clé"), h("input", {type: "search", placeholder: "Titre, entreprise, compétence…", value: f.q || "",
+      oninput: (e) => { f.q = e.target.value; clearTimeout(timer); timer = setTimeout(changed, 250); }}),
+    lab("Technologie"), sel("tech", facets.techs.map((t) => [t, t]), "Technologie"),
+    lab("Type de contrat"), sel("category", obj(CAT), "Tous les contrats"),
+    lab("Produit Sage"), sel("sage", [["x3", "Sage X3"], ["sage100", "Sage 100"], ["other", "Sans Sage"]], "Tous produits"),
+    lab("Zone géographique"), sel("zone", [["1", "Côte d'Ivoire"], ["africa", "Côte d'Ivoire + toute l'Afrique"], ["2", "Afrique de l'Ouest"], ["3", "Autres pays d'Afrique"], ["4", "International / à distance"]], "Toutes les zones"),
+    lab("Lieu"), sel("country", facets.countries.map((c) => [c, c]), "Tous les pays"),
+    lab("Mode de travail"), sel("mode", obj(MODE), "Tous les modes"),
+    lab("Statut de candidature"), sel("status", obj(STATUS), "Tous les statuts"),
+    lab("Source"), sel("source", facets.sources.map((x) => [x, x]), "Toutes les sources"),
+    lab("Disponibilité du lien"), sel("availability", obj(AVAIL), "Toutes"),
+    lab("Score minimum"), h("input", {type: "number", min: 0, max: 100, placeholder: "0 à 100", value: f.min_score || "", oninput: (e) => { f.min_score = e.target.value; changed(); }}),
+    lab("Date de publication"), h("div", {class: "two"}, h("input", {type: "date", title: "Début", value: f.since || "", onchange: set("since")}),
+      h("input", {type: "date", title: "Fin", value: f.until || "", onchange: set("until")})),
+    lab("Trier par"), sel("sort", [["priority", "Priorité (freelance d'abord)"], ["score", "Score"], ["date", "Date"]], "Priorité"),
+    chk("favorites", "Favoris seulement"), chk("unread", "Non lues seulement"), chk("include_archived", "Inclure les archivées"),
+    h("button", {onclick: () => { state.filters = {sort: "priority"}; route(); }}, "Réinitialiser"));
+  return h("div", {}, h("h2", {}, "Opportunités"),
+    h("div", {class: "layout"},
+      h("section", {}, h("div", {class: "toolbar"}, h("div", {class: "tg"}, bList, bGrid), info), listBox, pager), side));
+}
+
+/* ---------- fiche détaillée ---------- */
+function closeDrawer() { $("drawer").classList.remove("open"); $("panel").replaceChildren(); }
+$("drawer").addEventListener("click", (e) => { if (e.target === $("drawer")) closeDrawer(); });
+async function openDetail(id, onClose) {
+  $("drawer").classList.add("open");
+  const panel = $("panel");
+  panel.replaceChildren(h("p", {class: "muted"}, "Chargement…"));
+  let it;
+  try { it = await api("GET", "/api/opportunities/" + id); } catch (e) { panel.replaceChildren(h("p", {class: "err"}, e.message)); return; }
+  if (!it.read) { api("POST", "/api/opportunities/" + id + "/track", {read: true}).catch(() => {}); it.read = true; }
+  const track = async (body, msg) => {
+    try { Object.assign(it, await api("POST", "/api/opportunities/" + id + "/track", body)); toast(msg || "Enregistré"); draw(); }
+    catch (e) { toast(e.message, true); }
+  };
+  const noteBox = h("textarea", {placeholder: "Ajouter une note (contact, TJM discuté, relance…)"});
+  const dd = (label, val) => (val ? [h("dt", {}, label), h("dd", {}, val)] : []);
+  const list = (title, arr, links) => (arr && arr.length ? h("div", {class: "hl"}, h("b", {}, title), h("ul", {}, arr.map((x) => h("li", {}, links ? h("a", {href: x, target: "_blank", rel: "noopener noreferrer"}, x) : x)))) : null);
+  function draw() {
+    panel.replaceChildren(
+      h("div", {class: "row"}, h("div", {}, badge(CAT[it.category] || it.category, "cat-" + it.category), scoreBadge(it), badge(AVAIL[it.availability], "a-" + it.availability)),
+        h("button", {onclick: () => { closeDrawer(); if (onClose) onClose(); }}, "✕ Fermer")),
+      h("h2", {style: "margin-top:10px"}, it.title),
+      h("p", {}, h("a", {href: it.url, target: "_blank", rel: "noopener noreferrer"}, "Ouvrir l'annonce originale ↗")),
+      h("div", {class: "row", style: "margin:8px 0"}, h("div", {},
+        h("button", {onclick: () => track({favorite: !it.favorite}, it.favorite ? "Retiré des favoris" : "Ajouté aux favoris")}, it.favorite ? "★ Favori" : "☆ Ajouter aux favoris"),
+        h("button", {class: "pri", disabled: it.status === "sent", onclick: () => track({status: "sent"}, "Candidature marquée comme envoyée")}, "Candidature envoyée"),
+        h("button", {onclick: () => track({status: "archived"}, "Annonce archivée")}, "Archiver"),
+        h("button", {onclick: () => track({read: false}, "Marquée comme non lue")}, "Marquer non lue")),
+        h("select", {onchange: (e) => track({status: e.target.value}), value: it.status}, Object.entries(STATUS).map(([v, l]) => h("option", {value: v}, l)))),
+      h("dl", {}, dd("Entreprise", it.company), dd("Lieu", it.location), dd("Contrat", it.contract_type), dd("Mode de travail", MODE[it.work_mode]),
+        dd("Produit Sage", SAGE[it.sage_product]), dd("Rémunération / TJM", it.salary || it.compensation), dd("Niveau demandé", it.experience_level),
+        dd("Accessible depuis la CI", it.accessible_from_ci === "yes" ? "Oui" : it.accessible_from_ci === "no" ? "Non" : null),
+        dd("Publiée le", fmtDate(it.published_at)), dd("Date limite", fmtDate(it.deadline_at)),
+        dd("Vérifiée le", fmtDate(it.verified_at)), dd("Source", it.domain), dd("Compétences", (it.skills_required.length ? it.skills_required : it.skills).join(", ")),
+        dd("Technologies", it.technologies.join(", ")), dd("Candidature envoyée le", fmtDate(it.sent_at))),
+      it.summary ? h("div", {class: "card"}, h("b", {}, "Résumé IA"), h("p", {}, it.summary)) : h("p", {class: "muted"}, "Pas encore analysée par l'IA."),
+      list("Compétences à mettre en avant", it.highlights), list("Informations absentes de l'annonce", it.missing_info), list("Justification du score", it.reasons),
+      list("Aussi publiée sur", it.also_published_at, true),
+      it.description ? h("details", {}, h("summary", {}, "Description complète"), h("p", {style: "white-space:pre-wrap"}, it.description)) : null,
+      h("h3", {style: "margin-top:16px"}, "Notes"), noteBox,
+      h("button", {onclick: async () => {
+        try { await api("POST", "/api/opportunities/" + id + "/notes", {body: noteBox.value}); it.notes = (await api("GET", "/api/opportunities/" + id)).notes; toast("Note ajoutée"); draw(); }
+        catch (e) { toast(e.message, true); }
+      }}, "Ajouter la note"),
+      h("div", {}, it.notes.map((n) => h("div", {class: "card", style: "margin-top:8px"}, h("div", {class: "muted"}, fmtDate(n.created_at)),
+        h("p", {style: "white-space:pre-wrap;margin:4px 0"}, n.body),
+        h("button", {class: "dang", onclick: async () => {
+          try { await api("DELETE", "/api/notes/" + n.id); it.notes = it.notes.filter((x) => x.id !== n.id); draw(); } catch (e) { toast(e.message, true); }
+        }}, "Supprimer")))));
+  }
+  draw();
+}
+
+/* ---------- notifications ---------- */
+async function viewNotifications() {
+  const ns = await api("GET", "/api/notifications");
+  const root = h("div", {}, h("h2", {}, "Centre de notifications"));
+  if (!ns.length) root.append(h("p", {class: "muted"}, "Aucune notification pour l'instant : elles apparaissent après chaque cycle."));
+  ns.forEach((n) => {
+    const box = h("div", {class: "card opp" + (n.read ? "" : " unread"), style: "cursor:default"},
+      h("div", {class: "row"}, h("b", {}, "Rapport du " + (n.date || fmtDate(n.created_at)) + " · " + n.total + " nouvelle(s) opportunité(s)"),
+        n.read ? null : h("button", {onclick: async () => { await api("POST", "/api/notifications/" + n.id + "/read"); route(); }}, "Marquer comme lu")),
+      h("div", {class: "muted"}, Object.entries(n.counts).filter(([, v]) => v).map(([k, v]) => v + " " + (CAT[k] || k)).join(" · ") || "Recherche effectuée, aucune nouveauté"),
+      n.error ? h("p", {class: "a-unverified"}, n.error) : null,
+      h("ul", {}, n.items.map((i) => h("li", {}, h("a", {href: "#/opportunities", onclick: (e) => { e.preventDefault(); openDetail(i.id); }},
+        i.title), " ", badge(CAT[i.category] || i.category, "cat-" + i.category), i.score != null ? badge(i.score + "/100") : null))));
+    root.append(box);
+  });
+  return root;
+}
+
+/* ---------- historique ---------- */
+async function viewHistory() {
+  const runs = await api("GET", "/api/runs");
+  const col = {success: "a-active", partial: "a-unverified", failed: "a-expired"};
+  return h("div", {}, h("h2", {}, "Historique des recherches"),
+    h("p", {class: "muted"}, "Pour lancer une recherche maintenant : GitHub, onglet Actions, « Radar (cycle toutes les 48 h) », Run workflow."),
+    runs.length ? h("div", {class: "card", style: "overflow:auto"}, h("table", {},
+      h("thead", {}, h("tr", {}, ["#", "Début", "Déclencheur", "Statut", "Trouvées", "Nouvelles", "Durée", "Détail"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, runs.map((r) => h("tr", {}, h("td", {}, r.id), h("td", {}, (r.started_at || "").replace("T", " ").slice(0, 16)),
+        h("td", {}, r.trigger + (r.attempt > 1 ? " (essai " + r.attempt + ")" : "")), h("td", {class: col[r.status] || ""}, r.status),
+        h("td", {}, r.found), h("td", {}, r.new), h("td", {}, r.duration_s != null ? r.duration_s + " s" : ""),
+        h("td", {}, r.error ? h("div", {class: "a-unverified"}, r.error) : null,
+          Object.entries(r.sources).map(([k, v]) => h("div", {class: "muted"}, k + " : " + (v.status === "success" ? v.found + " annonce(s)" : "échec" + (v.error ? " (" + v.error + ")" : "")))),
+          r.ai && r.ai.analyzed != null ? h("div", {class: "muted"}, "IA : " + r.ai.analyzed + " analysée(s)") : null)))))) : h("p", {class: "muted"}, "Aucun cycle enregistré."));
+}
+
+/* ---------- profil ---------- */
+async function viewProfile() {
+  const p = await api("GET", "/api/profile");
+  const root = h("div", {class: "form"});
+  const CATS = ["freelance", "cdi", "cdd", "other"];
+  function draw() {
+    const id = p.identity;
+    const bind = (obj, k, num) => (e) => { obj[k] = num ? (e.target.value === "" ? null : Number(e.target.value)) : e.target.value; };
+    const field = (obj, k, label, num) => h("label", {}, h("span", {class: "muted"}, label), h("input", {value: obj[k] ?? "", type: num ? "number" : "text", oninput: bind(obj, k, num)}));
+    const rows = (arr, title, makeRow, blank, addLabel) => h("div", {class: "card", style: "margin-top:12px"}, h("h3", {}, title),
+      arr.map((x, i) => h("div", {class: "frow"}, makeRow(x), h("button", {class: "dang", onclick: () => { arr.splice(i, 1); draw(); }}, "Supprimer"))),
+      h("button", {onclick: () => { arr.push(blank()); draw(); }}, "+ " + addLabel));
+    const catSel2 = (x) => field(x, "category", "Catégorie");
+    const catSel = (x) => h("select", {onchange: (e) => { x.category = e.target.value; }, value: x.category}, CATS.map((c) => h("option", {value: c}, CAT[c])));
+    root.replaceChildren(h("h2", {}, "Mon profil professionnel"),
+      h("p", {class: "muted"}, "Ce profil pilote la recherche et le score. Après enregistrement, envoyez-le sur GitHub (git add, git commit, git push) pour que le cycle automatique l'utilise. Seules vos compétences sont transmises à l'IA."),
+      h("div", {class: "card"}, h("div", {class: "frow"}, field(id, "full_name", "Nom"), field(id, "headline", "Intitulé"), field(id, "base_country", "Pays"),
+        field(id, "base_city", "Ville"), field(id, "min_tjm", "TJM minimum", true), field(id, "currency", "Devise")),
+        h("label", {}, h("input", {type: "checkbox", checked: !!id.remote_ok, style: "width:auto", onchange: (e) => { id.remote_ok = e.target.checked; }}), " Télétravail accepté")),
+      rows(p.skills, "Compétences (poids de 1 à 10)", (x) => [field(x, "name", "Compétence"), catSel2(x), field(x, "weight", "Poids", true)], () => ({name: "", category: "other", weight: 5}), "Ajouter une compétence"),
+      rows(p.keywords, "Mots-clés de recherche", (x) => [field(x, "phrase", "Phrase"), catSel(x), field(x, "priority", "Priorité (1 = haute)", true)], () => ({phrase: "", category: "freelance", priority: 1}), "Ajouter un mot-clé"),
+      rows(p.experiences, "Expériences", (x) => [field(x, "title", "Poste"), field(x, "company", "Entreprise"), field(x, "start", "Début"), field(x, "end", "Fin"), field(x, "description", "Description")], () => ({title: "", company: "", start: "", end: "", description: ""}), "Ajouter une expérience"),
+      rows(p.certifications, "Certifications", (x) => [field(x, "name", "Certification"), field(x, "issuer", "Organisme"), field(x, "year", "Année")], () => ({name: "", issuer: "", year: ""}), "Ajouter une certification"),
+      h("p", {}, h("button", {class: "pri", onclick: async () => {
+        try { Object.assign(p, await api("PUT", "/api/profile", p)); toast("Profil enregistré (copie de sécurité : profile.yaml.bak)"); draw(); }
+        catch (e) { toast(e.message, true); }
+      }}, "Enregistrer le profil")));
+  }
+  draw();
+  return root;
+}
+
+/* ---------- routeur ---------- */
+const VIEWS = {dashboard: viewDashboard, opportunities: viewOpportunities, notifications: viewNotifications, history: viewHistory, profile: viewProfile};
+async function route() {
+  const name = (location.hash.replace(/^#\//, "") || "dashboard").split("?")[0];
+  const view = VIEWS[name] || viewDashboard;
+  renderNav(VIEWS[name] ? name : "dashboard");
+  const main = $("main");
+  main.replaceChildren(h("p", {class: "muted"}, "Chargement…"));
+  try { main.replaceChildren(await view()); } catch (e) { main.replaceChildren(h("div", {class: "card err"}, "Erreur : " + e.message)); }
+}
+window.addEventListener("hashchange", route);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+route();
+</script>
+</body>
+</html>

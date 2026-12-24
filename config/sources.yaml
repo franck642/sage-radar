@@ -57,3 +57,15 @@ sources:
     enabled: false
     config: {base_url: "https://www.emploi.ci", rate_limit_seconds: 10}
     note: "À valider (Phase 2b) : RSS ou collecte légère autorisée par robots.txt."
+
+  - name: serper
+    kind: websearch
+    zone: 4
+    priority: 1
+    enabled: true
+    config:
+      max_queries: 30          # 2 500 requêtes gratuites : ~29 par cycle de 48 h
+      gl: ci                   # résultats Google ciblés Côte d'Ivoire
+      hl: fr
+      fetch_pages: false
+    note: "Recherche web ciblée Afrique (SERPER_API_KEY, 2 500 requêtes gratuites)."

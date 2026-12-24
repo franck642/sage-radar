@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from radar.classify import classify_category, detect_work_mode
 from radar.connectors.base import BaseConnector, ConnectorError
 from radar.models import RawListing
+from radar.normalize import country_from_url
 from radar.utils import canonicalize_url
 
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -33,6 +34,7 @@ _NAV = re.compile(
 
 def _norm(text: str) -> str:
     return text.replace("\u2019", "'").replace("\u2018", "'").replace("\u00a0", " ")
+DEFAULT_AFRICA_SENDERS = ["emploi.ci", "goafricaonline.com", "michaelpageafrica.com"]
 _FREELANCE_SENDERS = ("malt.", "freelance", "comet", "crème", "creme")
 
 
@@ -107,7 +109,7 @@ def parse_alert_email(raw: bytes, allowed_domains: list[str]) -> list[RawListing
         category = classify_category(title, subject)
         if category == "other" and freelance_hint:
             category = "freelance"
-        out.append(RawListing(title=title, source_url=href, category=category,
+        out.append(RawListing(title=title, source_url=href, category=category, country=country_from_url(href),
                               work_mode=detect_work_mode(title, subject), published_at=published))
     return out
 
@@ -120,7 +122,9 @@ class ImapAlertsConnector(BaseConnector):
     def fetch(self) -> list[RawListing]:
         user = self.require_secret("GMAIL_ADDRESS")
         pwd = self.require_secret("GMAIL_APP_PASSWORD")
-        senders = self.cfg.get("senders", [])
+        senders = list(self.cfg.get("senders", []))
+        if senders:                                   # alertes des sites africains toujours surveillées
+            senders += [d for d in DEFAULT_AFRICA_SENDERS if d not in senders]
         if not senders:
             raise ConnectorError("config.senders est vide : indiquez les domaines expéditeurs.")
         since_d = date.today() - timedelta(days=int(self.cfg.get("lookback_days", 7)))
@@ -133,12 +137,16 @@ class ImapAlertsConnector(BaseConnector):
             raise ConnectorError(f"Connexion IMAP impossible : {exc}") from exc
         out: list[RawListing] = []
         scanned = 0
+        seen_nums: set = set()
         try:
             for sender in senders:
                 typ, data = conn.search(None, f'(FROM "{sender}" SINCE {since})')
                 if typ != "OK" or not data or not data[0]:
                     continue
                 for num in data[0].split():
+                    if num in seen_nums:
+                        continue
+                    seen_nums.add(num)
                     typ, msgdata = conn.fetch(num, "(BODY.PEEK[])")
                     if typ != "OK" or not msgdata or not msgdata[0]:
                         continue

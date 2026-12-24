@@ -20,7 +20,7 @@ def _item(r) -> dict:
             "location": ", ".join(x for x in [r["city"], r["country"]] if x) or None,
             "score": r["relevance_score"], "summary": r["ai_summary"], "analyzed": bool(r["analyzed_at"]),
             "url": r["source_url"], "availability": r["availability"], "work_mode": r["work_mode"],
-            "sage": r["sage_product"], "category": r["category"], "deadline": r["deadline_at"]}
+            "sage": r["sage_product"], "zone": r["zone"], "category": r["category"], "deadline": r["deadline_at"]}
 
 
 def build_report(conn, settings: dict, summary: dict, now: Optional[datetime] = None) -> dict:
@@ -49,6 +49,7 @@ def build_report(conn, settings: dict, summary: dict, now: Optional[datetime] = 
         "x3": sum(1 for i in flat if i["sage"] in ("x3", "both")),
         "s100": sum(1 for i in flat if i["sage"] in ("sage100", "both")),
         "remote": sum(1 for i in flat if i["work_mode"] == "remote"),
+        "ci": sum(1 for i in flat if i["zone"] == 1), "africa": sum(1 for i in flat if i["zone"] in (1, 2, 3)),
         "sources": col.get("sources", {}), "ai": summary.get("ai") or {},
         "ids": [i["id"] for i in flat],
         "base_total": conn.execute("SELECT COUNT(*) FROM opportunity WHERE duplicate_of IS NULL").fetchone()[0],
@@ -103,6 +104,7 @@ def format_telegram(rep: dict, max_per_cat: int = 5, limit: int = 3800) -> list[
             f"<b>{esc(_headline(rep))}</b>"]
     if rep["total"]:
         head.append(f"Sage X3 : {rep['x3']} · Sage 100 : {rep['s100']} · Télétravail : {rep['remote']}")
+        head.append(f"🌍 Côte d'Ivoire : {rep['ci']} · Afrique (total) : {rep['africa']}")
     for line in (_sources_line(rep), _ai_line(rep)):
         if line:
             head.append(esc(line))
@@ -142,7 +144,8 @@ def format_email(rep: dict, max_per_cat: int = 10) -> tuple[str, str, str]:
     h = [f"<h2 style='margin:0 0 8px'>Sage Radar · {esc(rep['date'])}</h2>",
          f"<p>{esc(_status_line(rep))}</p><p><b>{esc(_headline(rep))}</b></p>"]
     if rep["total"]:
-        stat = f"Sage X3 : {rep['x3']} · Sage 100 : {rep['s100']} · Télétravail : {rep['remote']}"
+        stat = (f"Sage X3 : {rep['x3']} · Sage 100 : {rep['s100']} · Télétravail : {rep['remote']}"
+                f" · Côte d'Ivoire : {rep['ci']} · Afrique (total) : {rep['africa']}")
         text.append(stat); h.append(f"<p>{esc(stat)}</p>")
     for line in (_sources_line(rep), _ai_line(rep)):
         if line:

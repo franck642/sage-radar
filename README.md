@@ -9,7 +9,7 @@ Veille automatique d'opportunités Sage 100 / Sage X3, exécutée par GitHub Act
 - [x] Phase 4 : analyse IA (Gemini) : résumé, score, compétences à mettre en avant
 - [x] Phase 5 : cycle automatique toutes les 48 h (GitHub Actions), relances, santé
 - [x] Phase 6 : notifications Telegram, e-mail et centre de notifications (en base)
-- [ ] Phase 7 : tableau de bord (Streamlit)
+- [x] Phase 7 : tableau de bord local (indicateurs, graphiques, filtres, fiches, suivi, profil)
 - [ ] Phases 8 à 10 : tests, mise en ligne, vérification autonome
 
 ## Installation locale (Windows, macOS ou Linux)
@@ -115,3 +115,33 @@ python -m radar report         # aperçu du rapport, sans rien envoyer
   ou vers le Gmail dédié lui-même si cette variable est vide. Pour GitHub, créez aussi un secret `NOTIFY_EMAIL_TO` si vous l'utilisez
   et un secret pour chaque variable Telegram : `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 - Les secrets sont retirés de tous les messages d'erreur avant d'être enregistrés dans la base.
+
+## Tableau de bord (Phase 7)
+```bash
+git pull                      # récupère la base mise à jour par le cycle GitHub
+python -m radar dashboard     # ouvre http://localhost:8501 (Ctrl+C pour arrêter)
+python -m radar dashboard --port 8600 --no-browser
+```
+Aucune installation supplémentaire. Écrans : tableau de bord (indicateurs cliquables, 5 graphiques), opportunités (cartes en grille ou liste, panneau « Faire une recherche », pagination de 15,
+recherche globale, tri freelance d'abord), fiche détaillée (résumé IA, statut de candidature, favoris, notes), notifications,
+historique des cycles, « Mon profil professionnel » (modifie `config/profile.yaml`, copie de sécurité `.bak`).
+- Le serveur n'écoute que sur votre ordinateur (127.0.0.1). La base du radar est ouverte en lecture seule.
+- Vos statuts, favoris et notes sont dans `data/tracking.db`, **hors dépôt** : ils ne créent donc jamais de conflit avec le cycle
+  automatique. Copiez ce fichier de temps en temps pour le sauvegarder.
+- Après une modification du profil : `git add config/profile.yaml`, `git commit`, `git push`.
+
+## Orientation Côte d'Ivoire et Afrique
+- **Score** : Côte d'Ivoire +25, Afrique de l'Ouest +18, autres pays d'Afrique +14, à distance +12, sur site hors d'Afrique -12.
+  Réglable dans `config/settings.yaml` : `scoring: {location_points: {zone1: 25, zone2: 18, zone3: 14, remote: 12, onsite: -12}}`.
+- **IA** : priorité géographique explicite (Côte d'Ivoire, puis Afrique de l'Ouest, puis reste de l'Afrique, puis télétravail).
+- **Recherche web (Serper, gratuit)** : d'abord des requêtes ciblées sur emploi.ci, goafricaonline.com, michaelpageafrica.com, puis vos mots-clés + « Abidjan » / « Côte d'Ivoire »,
+  résultats Google ciblés Côte d'Ivoire (`gl: ci`). Clé gratuite (2 500 requêtes) sur serper.dev, puis :
+  `python -m radar enable-source serper` et `SERPER_API_KEY` dans `.env` et dans les secrets GitHub.
+  (L'ancienne source `google_cse` est obsolète : Google ferme cette API le 1er janvier 2027.)
+- **Alertes e-mail** : sur LinkedIn, Indeed, etc., créez vos alertes avec le lieu **Côte d'Ivoire** / **Abidjan** (et Sénégal, Cameroun…).
+- **Flux RSS** : `python -m radar discover-feeds www.exemple.ci` cherche et teste les flux d'un site, puis affiche la ligne à coller dans `config/sources.yaml`.
+- **Tableau de bord et rapports** : filtre « Zone géographique », indicateurs « Côte d'Ivoire » et « Côte d'Ivoire + Afrique ».
+
+## Sites qui refusent les robots
+Certains sites (par ex. Emploi.ci) répondent « HTTP 403 » à tout accès automatique. Le radar ne contourne jamais cela. Deux voies légales :
+alerte e-mail du site vers le Gmail dédié (les expéditeurs emploi.ci, goafricaonline.com, michaelpageafrica.com sont toujours surveillés) et recherche web (Serper).

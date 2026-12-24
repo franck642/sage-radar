@@ -19,6 +19,10 @@ _COUNTRIES = {
     "Burkina Faso": (2, ["bf"]), "Mali": (2, ["ml"]), "Ghana": (2, ["gh"]),
     "Niger": (2, ["ne"]), "Guinée": (2, ["guinee", "guinea", "gn"]),
     "Cameroun": (3, ["cameroon", "cm"]), "Gabon": (3, ["ga"]), "Congo": (3, ["cg", "congo brazzaville"]),
+    "Maroc": (3, ["morocco", "ma"]), "Tunisie": (3, ["tunisia", "tn"]), "Algérie": (3, ["algeria", "dz", "algerie"]),
+    "Madagascar": (3, ["mg"]), "Tchad": (3, ["chad", "td"]), "Mauritanie": (3, ["mr"]), "Rwanda": (3, ["rw"]),
+    "Nigeria": (3, ["ng"]), "Kenya": (3, ["ke"]), "Afrique du Sud": (3, ["south africa", "za"]), "Maurice": (3, ["mauritius", "mu"]),
+    "Égypte": (3, ["egypt", "egypte", "eg"]),
     "République démocratique du Congo": (3, ["rdc", "rd congo", "drc", "cd", "republique democratique du congo"]),
     "France": (4, ["fr", "fra"]), "Belgique": (4, ["belgium", "be"]), "Suisse": (4, ["switzerland", "ch"]),
     "Canada": (4, ["ca"]), "Luxembourg": (4, ["lu"]),
@@ -31,7 +35,12 @@ for _name, (_zone, _aliases) in _COUNTRIES.items():
 
 _CITIES = {
     "abidjan": "Côte d'Ivoire", "bouake": "Côte d'Ivoire", "yamoussoukro": "Côte d'Ivoire",
-    "san pedro": "Côte d'Ivoire", "dakar": "Sénégal", "cotonou": "Bénin", "lome": "Togo",
+    "san pedro": "Côte d'Ivoire", "korhogo": "Côte d'Ivoire", "daloa": "Côte d'Ivoire", "grand bassam": "Côte d'Ivoire",
+    "cocody": "Côte d'Ivoire", "marcory": "Côte d'Ivoire", "yopougon": "Côte d'Ivoire", "treichville": "Côte d'Ivoire",
+    "koumassi": "Côte d'Ivoire", "abobo": "Côte d'Ivoire", "adjame": "Côte d'Ivoire", "bingerville": "Côte d'Ivoire",
+    "port bouet": "Côte d'Ivoire", "riviera": "Côte d'Ivoire", "casablanca": "Maroc", "rabat": "Maroc", "tunis": "Tunisie",
+    "alger": "Algérie", "lagos": "Nigeria", "nairobi": "Kenya", "johannesburg": "Afrique du Sud", "kigali": "Rwanda",
+    "antananarivo": "Madagascar", "port louis": "Maurice", "le caire": "Égypte", "dakar": "Sénégal", "cotonou": "Bénin", "lome": "Togo",
     "ouagadougou": "Burkina Faso", "bamako": "Mali", "accra": "Ghana", "niamey": "Niger",
     "conakry": "Guinée", "douala": "Cameroun", "yaounde": "Cameroun", "libreville": "Gabon",
     "brazzaville": "Congo", "kinshasa": "République démocratique du Congo",
@@ -80,3 +89,25 @@ def resolve_location(country: Optional[str], city: Optional[str], title: Optiona
         if f" {city_name} " in blob:
             return ctry, _ALIAS[_normalize_text(ctry)][1]
     return (country, None) if country else (None, None)
+
+
+_CC = {"ci": "Côte d'Ivoire", "sn": "Sénégal", "bj": "Bénin", "tg": "Togo", "bf": "Burkina Faso", "ml": "Mali",
+       "gh": "Ghana", "ne": "Niger", "gn": "Guinée", "cm": "Cameroun", "ga": "Gabon", "cg": "Congo",
+       "cd": "République démocratique du Congo", "ma": "Maroc", "tn": "Tunisie", "dz": "Algérie", "ng": "Nigeria",
+       "ke": "Kenya", "za": "Afrique du Sud", "rw": "Rwanda", "mg": "Madagascar"}
+
+
+def country_from_url(url: str) -> Optional[str]:
+    """Pays africain déduit de l'adresse : emploi.ci, ci.indeed.com, goafricaonline.com/ci/emploi…"""
+    from urllib.parse import urlsplit
+    u = urlsplit(url or "")
+    host = u.netloc.lower().split(":")[0]
+    labels = host.split(".")
+    if len(labels) >= 2 and labels[-1] in _CC:
+        return _CC[labels[-1]]
+    if len(labels) >= 3 and labels[0] in _CC:
+        return _CC[labels[0]]
+    first = u.path.strip("/").split("/")[0].lower()
+    if first in _CC and len(labels) >= 2:
+        return _CC[first]
+    return None

@@ -16,3 +16,4 @@ if not seen:
     print("Aucun message trouvé : envoyez 'bonjour' à votre bot, puis relancez.")
 for i, n in seen.items():
     print("chat_id =", i, "(", n, ")")
+    

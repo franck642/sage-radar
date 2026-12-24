@@ -67,20 +67,43 @@ def load_settings(config_dir: Path | None = None) -> dict:
     return s
 
 
-def load_profile(config_dir: Path | None = None) -> dict:
-    p = _load_yaml("profile.yaml", config_dir)
+def validate_profile(p: dict) -> dict:
     for key in ("identity", "skills", "keywords"):
         if key not in p:
             raise ConfigError(f"profile.yaml : section manquante « {key} ».")
     for sk in p["skills"]:
-        if not sk.get("name") or not 1 <= int(sk.get("weight", 0)) <= 10:
+        try:
+            ok = bool(sk.get("name")) and 1 <= int(sk.get("weight", 0)) <= 10
+        except (TypeError, ValueError):
+            ok = False
+        if not ok:
             raise ConfigError(f"Compétence invalide (nom requis, poids 1-10) : {sk}")
+        sk["weight"] = int(sk["weight"])
     for kw in p["keywords"]:
         if not kw.get("phrase"):
             raise ConfigError(f"Mot-clé sans phrase : {kw}")
         if kw.get("category") not in VALID_CATEGORIES:
             raise ConfigError(f"Catégorie de mot-clé invalide : {kw}")
+        kw["priority"] = int(kw.get("priority", 5))
+    p.setdefault("experiences", [])
+    p.setdefault("certifications", [])
     return p
+
+
+def load_profile(config_dir: Path | None = None) -> dict:
+    return validate_profile(_load_yaml("profile.yaml", config_dir))
+
+
+def save_profile(profile: dict, config_dir: Path | None = None) -> None:
+    """Valide puis enregistre le profil (une copie .bak de l'ancienne version est conservée)."""
+    profile = validate_profile(profile)
+    path = (config_dir or CONFIG_DIR) / "profile.yaml"
+    if path.exists():
+        path.with_suffix(".yaml.bak").write_bytes(path.read_bytes())
+    tmp = path.with_suffix(".yaml.tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        yaml.safe_dump(profile, fh, allow_unicode=True, sort_keys=False, width=100)
+    tmp.replace(path)
 
 
 def load_sources(config_dir: Path | None = None) -> list[dict]:

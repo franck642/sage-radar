@@ -323,6 +323,79 @@ def cmd_report(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    import webbrowser
+    from radar.dashboard import api as dapi, server as dsrv, store as dstore
+    config.load_env()
+    settings = config.load_settings()
+    path = config.db_path(settings)
+    if not path.exists():
+        print("Aucune base trouvée : faites « git pull » ou lancez « python -m radar run-cycle --force » d'abord.")
+    api = dapi.Api(path, dstore.open_store(path.parent / "tracking.db"), settings)
+    try:
+        srv = dsrv.make_server(api, port=args.port)
+    except OSError as exc:
+        print(f"Impossible d'ouvrir le port {args.port} ({exc}). Essayez : python -m radar dashboard --port 8600",
+              file=sys.stderr)
+        return 1
+    url = f"http://localhost:{args.port}/"
+    print(f"Tableau de bord : {url}  (Ctrl+C pour arrêter)")
+    print("Lecture seule sur la base du radar ; vos statuts et notes sont dans data/tracking.db.")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nArrêt.")
+    return 0
+
+
+def cmd_discover_feeds(args: argparse.Namespace) -> int:
+    from radar import feeds
+    from radar.http import RobotsCache
+    config.load_env()
+    settings = config.load_settings()
+    profile = config.load_profile()
+    ua = settings.get("verification", {}).get("user_agent", "SageOpportunityRadar/0.1")
+    session = make_session(ua)
+    robots = RobotsCache(session, ua)
+    url = args.url if args.url.startswith("http") else "https://" + args.url
+    print(f"Recherche de flux sur {url} (robots.txt respecté)…")
+    results = feeds.discover(session, robots, url, profile)
+    good = [r for r in results if r["ok"]]
+    for r in results:
+        mark = "OK " if r["ok"] else "-- "
+        extra = f" : {r['items']} annonces, {r['relevant']} proches de votre profil" if r["ok"] else f" : {r['note']}"
+        print(f"  {mark}{r['url']}{extra}")
+    if results and all(r["note"] == "HTTP 403" for r in results):
+        print("\nCe site REFUSE les accès automatiques (HTTP 403 partout, page d'accueil comprise).")
+        print("Le radar ne contourne jamais une telle protection. Alternatives légales : une alerte e-mail du site (lue par")
+        print("le Gmail dédié) ou la recherche web (source « serper »).")
+        return 1
+    if not good:
+        print("\nAucun flux trouvé. Sur le site, cherchez l'icône RSS, faites un clic droit > « Copier l'adresse du lien »,")
+        print("puis relancez : python -m radar discover-feeds <adresse copiée>")
+        return 1
+    best = max(good, key=lambda r: r["items"])
+    print("\nÀ coller dans config/sources.yaml, sous « rss_feeds » > « config » > « feeds » "
+          "(remplacez « feeds: [] » et passez « enabled: true ») :\n")
+    print("    feeds:")
+    print(feeds.yaml_snippet(best["url"], args.country))
+    return 0
+
+
+def cmd_enable_source(args: argparse.Namespace) -> int:
+    from radar import sources_edit
+    try:
+        res = sources_edit.set_enabled(config.CONFIG_DIR / "sources.yaml", args.name, not args.off)
+    except sources_edit.SourceEditError as exc:
+        print(f"ERREUR : {exc}", file=sys.stderr)
+        return 1
+    print(f"Source « {args.name} » {res}. (copie de sécurité : config/sources.yaml.bak)")
+    config.load_sources()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="radar", description="Sage Opportunity Radar")
     parser.add_argument("--version", action="version", version=__version__)
@@ -342,6 +415,18 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("ai-models", help="Lister les modèles Gemini disponibles pour votre clé").set_defaults(func=cmd_ai_models)
     sub.add_parser("notify-test", help="Envoyer un message de test sur Telegram / e-mail").set_defaults(func=cmd_notify_test)
     sub.add_parser("report", help="Aperçu du rapport (sans rien envoyer)").set_defaults(func=cmd_report)
+    pd = sub.add_parser("dashboard", help="Ouvrir le tableau de bord (serveur local)")
+    pd.add_argument("--port", type=int, default=8501)
+    pd.add_argument("--no-browser", action="store_true")
+    pd.set_defaults(func=cmd_dashboard)
+    pf = sub.add_parser("discover-feeds", help="Chercher et tester les flux RSS d'un site d'emploi")
+    pf.add_argument("url", help="Adresse du site, ou directement du flux")
+    pf.add_argument("--country", default="Côte d'Ivoire")
+    pf.set_defaults(func=cmd_discover_feeds)
+    pe = sub.add_parser("enable-source", help="Activer une source (ex. serper) dans config/sources.yaml")
+    pe.add_argument("name")
+    pe.add_argument("--off", action="store_true", help="Désactiver au lieu d'activer")
+    pe.set_defaults(func=cmd_enable_source)
     pa = sub.add_parser("analyze", help="Analyse IA (résumé + score) des meilleures annonces non analysées")
     pa.add_argument("--limit", type=int, default=None, help="Nombre maximum d'annonces à analyser")
     pa.set_defaults(func=cmd_analyze)

@@ -4,3 +4,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 # data/radar.db est volontairement versionnée (dépôt PRIVÉ) : voir README, Phase 5
+# Suivi personnel du tableau de bord (statuts, favoris, notes) : local, hors du cycle automatique
+data/tracking.db
+*.yaml.bak
+*.yaml.tmp

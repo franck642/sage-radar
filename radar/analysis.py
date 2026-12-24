@@ -20,7 +20,7 @@ Règles absolues :
 - Écris le résumé et les justifications en français.
 
 Barème du score (0 à 100) : 90-100 très forte correspondance, 75-89 forte, 60-74 moyenne, moins de 60 faible.
-Critères : compétences demandées vs compétences du profil, niveau d'expérience, type de contrat, technologies, localisation et télétravail (le consultant est basé en Côte d'Ivoire : une mission uniquement sur site en Europe ou en Amérique du Nord lui est inaccessible ; une mission 100 % à distance ou en Afrique de l'Ouest l'est), rémunération. Si le télétravail n'est pas mentionné, ne suppose pas qu'il existe.
+Critères : compétences demandées vs compétences du profil, niveau d'expérience, type de contrat, technologies, localisation et télétravail, rémunération. Priorité géographique, du plus favorable au moins favorable : 1) Côte d'Ivoire (Abidjan, Bouaké, Yamoussoukro…), 2) Afrique de l'Ouest, 3) autres pays d'Afrique, 4) mission 100 % à distance accessible depuis la Côte d'Ivoire. Une mission uniquement sur site en Europe ou en Amérique du Nord est inaccessible au consultant (basé en Côte d'Ivoire) : score faible. À compétences égales, favorise nettement la Côte d'Ivoire et l'Afrique. Si le télétravail n'est pas mentionné, ne suppose pas qu'il existe.
 
 Format JSON exact :
 {"category": "freelance|cdi|cdd|other",
